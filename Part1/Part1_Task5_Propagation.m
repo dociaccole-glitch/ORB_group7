@@ -3,19 +3,21 @@
 % throughout the Hohmann transfer and comparison with the analytical solution
 % (transfer time and final orbital elements).
 %
-%   t = 0    spacecraft on the initial orbit R1 at thetaS0 (eq. 7), impulse dV1
+%   t = 0    departure after waiting tw, spacecraft at thetaS_d, impulse dV1
 %   arc 1    transfer ellipse, integrated until the periapsis (event r.v = 0)
 %            -> numerical transfer time tH_num
 %   t=tH_num impulse dV2
 %   arc 2    parking orbit R2 (check that it is circular)
 %
-% Uses the results of Task 1: results_P1_task1.mat (P, H).
+% Uses the results of Task 3: results_P1_task3.mat (P, H, Ph).
+% Integration time is measured from departure; mission time = Ph.tw + t.
 % Required files: twobody_ode.m, periapsis_event.m, kepler_E.m, rv2coe.m
 % Internal units: km, s, rad.
 clear; clc; close all;
 
-load('results_P1_task1.mat', 'P', 'H');   % parameters and Hohmann (Task 1)
-mu = P.muP;  R2 = P.R2;  th0 = P.thetaS0;
+taskDir = fileparts(mfilename('fullpath'));
+load(fullfile(taskDir, 'results_P1_task3.mat'), 'P', 'H', 'Ph');   % Task 3 results
+mu = P.muP;  R2 = P.R2;  th0 = Ph.thetaS_d;
 
 %% ode45 settings
 % positions ~1e3 km, velocities ~1e-4 km/s -> separate absolute tolerances
@@ -24,7 +26,7 @@ optsE = odeset(opts, 'Events', @periapsis_event);   % stop at the periapsis
 f = @(t,X) twobody_ode(t, X, mu);
 N = 2001;                                            % output points per arc
 
-%% Initial state (eq. 7 at t = 0) and first impulse
+%% Departure state (eq. 7 at mission time tw) and first impulse
 r0   = P.R1*[cos(th0); sin(th0); 0];
 tdir = [-sin(th0); cos(th0); 0];        % prograde tangential unit vector
 X0   = [r0; H.vc1*tdir];                % before dV1 (circular orbit R1)
@@ -98,8 +100,8 @@ figure('Name','Task 5: error');
 subplot(2,1,1); semilogy(T1/86400, max(dr*1e3, eps)); grid on;
 ylabel('|r_{num} - r_{an}| [m]'); title('ode45 vs analytical solution on the transfer');
 subplot(2,1,2); semilogy(T1/86400, max(dv*1e9, eps)); grid on;
-xlabel('t [days]'); ylabel('|v_{num} - v_{an}| [\mum/s]');
+xlabel('Time since Hohmann departure [days]'); ylabel('|v_{num} - v_{an}| [\mum/s]');
 
 %% Save (state before dV1, transfer arc, parking arc)
-Num = struct('X0',X0,'T1',T1,'X1',X1,'tH_num',tH_num,'T2',T2,'X2',X2);
-save('results_P1_task5.mat', 'P', 'H', 'Num');
+Num = struct('X0',X0,'T1',T1,'X1',X1,'tH_num',tH_num,'T2',T2,'X2',X2,'tw',Ph.tw);
+save(fullfile(taskDir, 'results_P1_task5.mat'), 'P', 'H', 'Num');
