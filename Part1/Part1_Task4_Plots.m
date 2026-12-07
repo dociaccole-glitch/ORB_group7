@@ -7,15 +7,17 @@
 % Input : results_P1_task3.mat (P, H, Ph) from Part1_Task3_Phasing.m
 % Output: Part1_Task4_3D.png, Part1_Task4_TopView.png, Part1_Task4_Zoom3D.png
 % Internal units: km, s, rad.
+% Figure times are measured from Hohmann departure, at mission time t = tw.
 
 clear; clc; close all;
 
 %% 1. Load Mission Data
-load('results_P1_task3.mat', 'P', 'H', 'Ph');
+taskDir = fileparts(mfilename('fullpath'));
+load(fullfile(taskDir, 'results_P1_task3.mat'), 'P', 'H', 'Ph');
 
-G.thS0 = P.thetaS0;      % spacecraft angle at t = 0      [rad]
+G.thS0 = Ph.thetaS_d;    % spacecraft angle at departure [rad]
 G.thSf = Ph.thetaS_f;    % spacecraft angle at t = t_H    [rad]
-G.thA0 = Ph.thetaA0;     % assembly point angle at t = 0  [rad]
+G.thA0 = Ph.thetaA_d;    % assembly point angle at departure [rad]
 G.thAf = Ph.thetaA_f;    % assembly point angle at t = t_H[rad]
 
 G.rs0 = P.R1 * [cos(G.thS0), sin(G.thS0), 0];
@@ -27,7 +29,7 @@ G.rAf = P.RP * [cos(G.thAf), sin(G.thAf), 0];
 pT   = H.aT * (1 - H.eT^2);              % semi-latus rectum [km]
 nu   = linspace(pi, 2*pi, 400);          % apoapsis -> periapsis
 rT   = pT ./ (1 + H.eT * cos(nu));       % orbital radius along transfer [km]
-angT = (P.thetaS0 + pi) + nu;            % polar angle (omega + nu) [rad]
+angT = (G.thS0 + pi) + nu;              % polar angle (omega + nu) [rad]
 G.xT = rT .* cos(angT);
 G.yT = rT .* sin(angT);
 
@@ -52,13 +54,14 @@ view(ax1, az3D, el3D);
 camzoom(ax1, 1.03);
 title(ax1, sprintf('Planetary Sunshade assembly: orbital transfer (t_{ H} = %.1f days)', H.tH/86400), ...
       'FontSize', 16);
+subtitle(ax1, 'Time measured from Hohmann departure');
 
 drawnow;
 center_3d_axis_labels(ax1, az3D, el3D, 430, 360, 400);
 lgd1.Position(1) = ax1.Position(1) + 0.5*(ax1.Position(3) - lgd1.Position(3));
 lgd1.Position(2) = lgd1.Position(2) - 0.025;
 
-save_fig(f1, 'Part1_Task4_3D');
+save_fig(f1, fullfile(taskDir, 'Part1_Task4_3D'));
 
 %% 4. Figure 2: Top-Down View (X_P-Y_P Plane)
 f2  = figure('Name', 'Task 4 - top view', 'Color', 'w', 'Position', [90 60 1180 790]);
@@ -68,8 +71,9 @@ plot_geometry(ax2, P, G, 'top');
 set(ax2, 'XLim', lim*[-1 1], 'YLim', lim*[-1 1], 'ZLim', [-50 50], 'FontSize', 13);
 view(ax2, 2);
 title(ax2, 'Top view (X_P-Y_P plane)', 'FontSize', 16);
+subtitle(ax2, 'Time measured from Hohmann departure');
 
-save_fig(f2, 'Part1_Task4_TopView');
+save_fig(f2, fullfile(taskDir, 'Part1_Task4_TopView'));
 
 %% 5. Figure 3: 3D Close-Up at Arrival (t = t_H)
 f3   = figure('Name', 'Task 4 - 3D zoom', 'Color', 'w', 'Position', [120 60 1180 790]);
@@ -86,17 +90,19 @@ view(ax3, az3D, el3D);
 camzoom(ax3, 1.04);
 title(ax3, '3D close-up at arrival (t = t_{ H}): spacecraft S aligned with assembly point A', ...
       'FontSize', 16);
+subtitle(ax3, 'Time measured from Hohmann departure');
 
 drawnow;
 center_3d_axis_labels(ax3, az3D, el3D, 13.5, 10.5, 11.0);
 lgd3.Position(1) = ax3.Position(1) + ax3.Position(3) - lgd3.Position(3) - 0.025;
 
-save_fig(f3, 'Part1_Task4_Zoom3D');
+save_fig(f3, fullfile(taskDir, 'Part1_Task4_Zoom3D'));
 
 %% 6. Console Summary
 fprintf('==== PART 1 - Task 4: plot data ====\n');
 fprintf('R1 = %.1f km, R2 = %.1f km, RP = %.1f km\n', P.R1, P.R2, P.RP);
 fprintf('Transfer ellipse: a = %.1f km, e = %.6f\n', H.aT, H.eT);
+fprintf('Plot time t=0 is departure, after tw = %.3f days on the initial orbit.\n', Ph.tw/86400);
 fprintf('Spacecraft S angle : %.3f deg (t=0)  ->  %.3f deg (t=tH)\n', ...
         rad2deg(G.thS0), mod(rad2deg(G.thSf), 360));
 fprintf('Assembly point A   : %.3f deg (t=0)  ->  %.3f deg (t=tH)\n', ...
