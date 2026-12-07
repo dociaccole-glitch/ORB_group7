@@ -1,22 +1,22 @@
 PART 1 - TASK 6: KEPLERIAN CONSTANTS OF MOTION
-Units: km, s. Transfer time: 825.845276851 days
+Units: km, s. Transfer time: 825.845276850 days
 
 Analytical values: initial circle / transfer ellipse / final circle
 Energy [km^2/s^2]: -2.085718750000e-09  -2.210033112583e-09  -2.350105633803e-09
 |h| [km^2/s]:      1.033386665290e-01  1.002117281738e-01  9.735248327598e-02
 Eccentricity [-]:  0.000000000000e+00  5.960264900662e-02  0.000000000000e+00
-Transfer e-vector: [-4.214543728926e-02 -4.214543728926e-02 -0.000000000000e+00]
+Transfer e-vector: [+4.378030097566e-02 -4.044454246357e-02 -0.000000000000e+00]
 
 Maximum conservation errors (each arc uses its own initial state)
                                 Transfer          Parking
-Relative energy drift:          5.047223e-13      1.478299e-13
-Relative angular momentum drift: 2.491339e-13      7.398447e-14
-Absolute eccentricity-vector drift: 9.475175e-13   5.684785e-13
+Relative energy drift:          4.994823e-13      1.453661e-13
+Relative angular momentum drift: 2.458103e-13      7.270150e-14
+Absolute eccentricity-vector drift: 9.446977e-13   5.476490e-13
 
 Impulsive changes (after minus before)
 Burn 1: delta energy = -1.243143625828e-10 km^2/s^2
         delta h = [+0.000000000000e+00 +0.000000000000e+00 -3.126938355256e-03] km^2/s
-        delta e = [-4.214543728926e-02 -4.214543728926e-02 +0.000000000000e+00]
+        delta e = [+4.378030097566e-02 -4.044454246357e-02 +0.000000000000e+00]
 Burn 2: delta energy = -1.400725212200e-10 km^2/s^2
         delta h = [+0.000000000000e+00 +0.000000000000e+00 -2.859244897804e-03] km^2/s
-        delta e = [+4.214543728962e-02 +4.214543728893e-02 +0.000000000000e+00]
+        delta e = [-4.378030097530e-02 +4.044454246398e-02 +0.000000000000e+00]
