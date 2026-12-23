@@ -2,17 +2,23 @@ ORO27 - Final Project - PART 3
 ==============================
 Task 1: degrees of freedom (Grubler)   -> no script (analytical, see below)
 Task 2: frames and forward kinematics  -> Part3_Task2_FK.m
+Task 3: twist propagation, N           -> Part3_Task3_Jacobian.m
+Task 4: generalized forces, impulse    -> Part3_Task4_Forces.m
+Task 5: comments and supporting numbers-> Part3_Task5_Analysis.m
 
 How to run
 ----------
 1. Open MATLAB in the Part3 folder (or addpath the folder).
-2. Run the script:
+2. Run the scripts in this order:
        >> Part3_Task2_FK
-3. Results are printed in the Command Window and saved to
-   results_P3_task2.mat (A = arm data and constant HTMs, K = kinematics
-   results in q0 and qg), to be reused in the following tasks of Part 3
-   (Twist Propagation Matrices, System Jacobian, generalized forces).
-
+       >> Part3_Task3_Jacobian
+       >> Part3_Task4_Forces
+       >> Part3_Task5_Analysis
+   Part3_Task2_FK saves results_P3_task2.mat (A = arm data and constant
+   HTMs, K = kinematics results in q0 and qg), which is loaded by the
+   scripts of Tasks 3, 4 and 5 (they do not depend on each other).
+   Each script saves its own results_P3_taskN.mat; the figures of Tasks 4
+   and 5 are saved as PNG files in the current folder.
 
 Files
 -----
@@ -36,6 +42,18 @@ plot_arm.m             Draws the arm as segments joining the joint origins and
                        the end-effector point E.
 draw_cube.m            Draws a cube of given side and centre, aligned with F_B
                        (target module and chaser).
+
+Part3_Task3_Jacobian.m Task 3: main script. Builds p_i, B_ij, Nl, Nd and N in q0
+                       and qg, prints them and checks the results.
+system_jacobian.m      Computes Nl, Nd, N and the end-effector Jacobian J_E for
+                       a given q.
+twist_B.m              Twist Propagation Matrix between two points.
+skew.m                 Cross-product matrix.
+Part3_Task4_Forces.m   Task 4: main script. Generalized forces in five
+                       configurations, capture impulse and figures.
+Part3_Task5_Analysis.m Task 5: main script. Joint torques over (q2,q3), base
+                       reactions on the PSS and free-floating case.
+link_mass_matrix.m     System mass matrix (used only for the free-floating case).
 
 Units: m, kg, rad.
 
@@ -125,3 +143,89 @@ the target module, the chaser and D. Links are drawn as segments joining the
 joint origins (thickness not represented). The chaser centre is assumed at
 D + [0; 0; a_ch/2] (D at the centre of the face pointing towards the target,
 attitude aligned with F_B).
+
+
+Task 3 - Method and results
+---------------------------
+Twist propagation (Unit 15, slides 14-22), with t_i = [omega_i; rdot_i] the
+twist of link i referred to its centre of mass:
+  t_i  = B_{i,i-1} t_{i-1} + p_i qdot_i
+  B_ij = [E3, 0; skew(c_ij), E3],    c_ij = r_j - r_i
+  p_i  = [e_i; e_i x g_i]            (revolute joints)
+g_i goes from joint i to the centre of mass of link i. All vectors are
+expressed in F_B, treated as inertial, so P0 = E6.
+
+System Jacobian (slides 29-31):
+  t = N u,   N = Nl Nd,   u = [omega_0; rdot_0; qdot]
+  Nl = block-lower-triangular, blocks B_ij (identity on the diagonal)
+  Nd = blkdiag(P0, p1, p2, p3)
+Sizes: Nl 24x24, Nd 24x9, N 24x9 = 6(n+1) x (6+n) with n = 3.
+The full numerical matrices in q0 and qg are printed by the script and saved
+in results_P3_task3.mat (struct Res).
+
+Verification (q0, qg and random configurations):
+  size and rank of N             24x9, rank 9
+  B_ik B_kj = B_ij               satisfied
+  N and J_E (joint columns)      agree with finite differences of the FK
+
+
+Task 4 - Method and results
+---------------------------
+F_E = [0; 0; -20] N acts in E. It is moved to the centre of mass of link 3,
+w3 = [(r_E - r_3) x F_E; F_E] (the other wrenches are zero), and then
+  tau = N' w = [tau_0; tau_m],   tau_0 = [n_0; f_0]
+Since F_E is along z_B the result also has a simple closed form:
+  f_0   = F_E,   n_0 = r_E x F_E
+  tau_1 = 0
+  tau_2 = Fc (l2 sin(q2) + l3 sin(q2+q3))
+  tau_3 = Fc l3 sin(q2+q3)
+tau is the effect of the external force: the actuators have to apply -tau_m.
+
+Results (f_0 = [0; 0; -20] N and tau_1 = 0 in all cases, moments in N m):
+  configuration             n_0             tau_2    tau_3
+  qg                        [-40; 0; 0]      40.0     -9.8
+  qg, other elbow           [-40; 0; 0]      40.0     49.8
+  q0                        [0; 50; 0]       50.0      0.0
+  vertical   [pi/2,0,0]     [0; 0; 0]         0.0      0.0
+  horizontal [pi/2,pi/2,0]  [-100; 0; 0]    100.0     50.0
+
+n_0 and tau_2 grow with the distance of E from the z_B axis, while tau_3
+depends on the inclination of the last link (q2+q3). The two elbow solutions
+give the same base reactions but different joint torques.
+
+Capture impulse: Fc dtc = 10 N s = m_ch v_res, so the final velocity of the
+chaser is zero (checked also with ode45). The force passes through its centre
+of mass, so no rotation is induced. The chaser moves only 5 mm during the
+capture, hence the configuration is considered constant.
+
+Figures: Part3_Task4_configs.png, Part3_Task4_torques.png,
+         Part3_Task4_impulse.png
+
+
+Task 5 - Comments
+-----------------
+Joint torques: the minimum (zero) is obtained with the links aligned with F_E
+and the maximum (|tau_m| = 111.8 N m) with the arm extended perpendicular to
+it (q2 = +-90 deg, q3 = 0). The aligned configurations are singular and do
+not reach D. Among the configurations reaching D, qg is one of those with the
+lowest torques (41.2 against 63.9 N m).
+
+Base reactions: tau_0 is transmitted through the module to its interface with
+the PSS rim. The module can be considered fixed because of the very large mass
+of the PSS: the velocity change is about 1e-13 m/s and the angular velocity
+change about 4e-25 rad/s (omega_P = 5e-8 rad/s).
+
+Free-floating servicer: no external reaction balances tau_0, so the base moves.
+The joint torques depend on the inertia properties through the generalized
+Jacobian J* = J_Em - J_E0 H0^-1 H0m, with H = N' M N, and a smaller impulse is
+needed to stop the relative motion.
+Example in qg with locked joints, assuming a servicer equal to the target
+module (cube of side a0) with mass 500 kg, not given in the assignment:
+                                 fixed base    free-floating
+  tau_2 [N m]                       40.0           27.6
+  tau_3 [N m]                       -9.8          -12.7
+  required impulse [N s]            10.0            2.7
+With the same force and duration the chaser would bounce back at about
+0.05 m/s.
+
+Figures: Part3_Task5_torquemap.png, Part3_Task5_freefloating.png
